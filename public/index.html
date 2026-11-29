@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aibou: A Lite AI Chatbot Powered by Gemini</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <section id="auth-screen" class="auth-screen">
+    <div class="auth-card">
+      <div class="auth-brand"><span class="brand-mark">✦</span><span>Aibou</span></div>
+      <h1 id="auth-title">Welcome back</h1>
+      <p id="auth-subtitle">Sign in to Aibou: A Lite AI Chatbot Powered by Gemini</p>
+
+      <button id="google-signin" class="google-signin" type="button">
+        <span class="google-g">G</span>
+        Continue with Google
+      </button>
+
+      <div class="auth-divider"><span>or</span></div>
+
+      <form id="auth-form">
+        <label id="name-field" class="auth-field hidden">
+          <span>Name</span>
+          <input id="auth-name" type="text" placeholder="Your name" autocomplete="name">
+        </label>
+        <label class="auth-field">
+          <span>Email</span>
+          <input id="auth-email" type="email" placeholder="you@example.com" autocomplete="email" required>
+        </label>
+        <label class="auth-field">
+          <span>Password</span>
+          <input id="auth-password" type="password" placeholder="At least 8 characters" autocomplete="current-password" required>
+        </label>
+        <p id="auth-error" class="auth-error"></p>
+        <button id="auth-submit" class="auth-submit" type="submit">Sign in</button>
+      </form>
+
+      <button id="auth-switch" class="auth-switch" type="button">New here? Create an account</button>
+    </div>
+  </section>
+
+  <div id="app-shell" class="app-shell hidden">
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-mark">✦</span><span>Aibou</span></div>
+      <button id="new-chat" class="new-chat" type="button"><span>＋</span> New chat</button>
+      <div class="sidebar-heading">Recent</div>
+      <div id="chat-list" class="chat-list"></div>
+      <div class="account-area">
+        <div id="account-name" class="account-name"></div>
+        <button id="logout-button" class="logout-button" type="button">Sign out</button>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar"><div class="model-name">Gemini 3.8 Flash</div></header>
+      <section id="chat-box" class="chat-box" aria-live="polite">
+        <div id="welcome" class="welcome">
+          <div class="welcome-mark">✦</div>
+          <h1>How can I help you today?</h1>
+        </div>
+      </section>
+      <form id="chat-form" class="composer">
+        <input id="user-input" type="text" placeholder="Ask Aibou" autocomplete="off" required>
+        <button class="send-button" type="submit" aria-label="Send message">➤</button>
+      </form>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
