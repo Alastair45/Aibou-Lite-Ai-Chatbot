@@ -2,7 +2,6 @@
 
 **Aibou** is a full-stack, responsive AI chatbot web application developed as a Final Project for a Platform Technologies subject. It integrates the Google Gemini API, stores users and conversations in MongoDB, and provides secure authentication, persistent chat history, rate limiting, and a Gemini-inspired dark interface.
 
-> Repository: [Nathaniel Tabion/Aibou-A-Lite-AI-Chatbot-Powered-by-Gemini](https://github.com/2368292-stack/Nathaniel-Tabion-Aibou-A-Lite-AI-Chatbot-Powered-by-Gemini)
 
 ## Table of Contents
 
