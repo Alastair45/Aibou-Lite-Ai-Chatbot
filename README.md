@@ -1,6 +1,6 @@
 # Aibou: A Lite AI Chatbot Powered by Gemini
 
-Aibou is a responsive AI chatbot that provides email/password accounts, persistent conversations, and Gemini-powered responses.
+Aibou is a responsive AI chatbot that provides email/password accounts, persistent conversations, and Gemini-powered responses. Aibou partially fulfills the Platform Technology subject requirements by demonstrating client-server communication, REST APIs, MongoDB integration, authentication, session management, security, rate limiting, and Google Gemini AI integration.
 
 **Live application:** https://aibou-lite-ai-chatbot.onrender.com/
 
