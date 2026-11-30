@@ -19,8 +19,6 @@
     "express-session": "^1.19.0",
     "helmet": "^8.3.0",
     "mongodb": "^7.9.1",
-    "mongoose": "^9.13.1",
-    "passport": "^0.7.0",
-    "passport-google-oauth20": "^2.0.0"
+    "mongoose": "^9.13.1"
   }
 }

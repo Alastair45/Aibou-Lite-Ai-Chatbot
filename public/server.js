@@ -1,82 +1,57 @@
 require('dotenv').config();
 
+const path = require('path');
 const express = require('express');
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 const session = require('express-session');
 const MongoStore = require('connect-mongo').MongoStore;
-const passport = require('passport');
-const GoogleStrategy = require('passport-google-oauth20').Strategy;
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+const isProduction = process.env.NODE_ENV === 'production';
+const mongoUri = process.env.MONGODB_URI;
+const hasMongoConfig = Boolean(
+  mongoUri &&
+  mongoUri !== 'mongodb+srv://USERNAME:PASSWORD@CLUSTER.mongodb.net/DATABASE_NAME' &&
+  !mongoUri.includes('USERNAME') &&
+  !mongoUri.includes('PASSWORD')
+);
 
+if (isProduction && !process.env.SESSION_SECRET) {
+  console.error('SESSION_SECRET is required in production');
+  process.exit(1);
+}
+
+if (isProduction && !hasMongoConfig) {
+  console.error('A valid MONGODB_URI is required in production');
+  process.exit(1);
+}
+
+app.set('trust proxy', 1);
+app.disable('x-powered-by');
 app.use(helmet());
-app.use(express.json({ limit: '2mb' }));
+app.use(express.json({ limit: '64kb' }));
 app.use(session({
-  secret: process.env.SESSION_SECRET || 'change-this-session-secret',
+  secret: process.env.SESSION_SECRET || 'local-development-session-secret',
   resave: false,
   saveUninitialized: false,
-  store: MongoStore.create({ mongoUrl: process.env.MONGODB_URI }),
+  ...(hasMongoConfig ? { store: MongoStore.create({ mongoUrl: mongoUri }) } : {}),
   cookie: {
     httpOnly: true,
     maxAge: 7 * 24 * 60 * 60 * 1000,
     sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production'
+    secure: isProduction
   }
 }));
-app.use(express.static('public'));
-app.use(passport.initialize());
-app.use(passport.session());
-
-if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) {
-  passport.use(new GoogleStrategy({
-    clientID: process.env.GOOGLE_CLIENT_ID,
-    clientSecret: process.env.GOOGLE_CLIENT_SECRET,
-    callbackURL: '/api/auth/google/callback'
-  }, async (accessToken, refreshToken, profile, done) => {
-    try {
-      const googleId = profile.id;
-      const email = profile.emails?.[0]?.value?.trim().toLowerCase();
-      if (!email) return done(new Error('Google did not provide an email address'));
-
-      let user = await User.findOne({ $or: [{ googleId }, { email }] });
-      if (user) {
-        if (!user.googleId) {
-          user.googleId = googleId;
-          await user.save();
-        }
-        return done(null, user);
-      }
-
-      user = await User.create({
-        name: profile.displayName || 'Google user',
-        email,
-        googleId
-      });
-      done(null, user);
-    } catch (error) {
-      done(error);
-    }
-  }));
-}
-
-passport.serializeUser((user, done) => done(null, user._id));
-passport.deserializeUser(async (id, done) => {
-  try {
-    done(null, await User.findById(id));
-  } catch (error) {
-    done(error);
-  }
-});
+app.use(express.static(path.join(__dirname)));
 
 const userSchema = new mongoose.Schema({
   name: { type: String, required: true, trim: true },
   email: { type: String, required: true, unique: true, lowercase: true, trim: true },
   passwordHash: { type: String, default: null },
-  googleId: { type: String, unique: true, sparse: true },
   createdAt: { type: Date, default: Date.now }
 });
 
@@ -99,14 +74,10 @@ const Conversation = mongoose.model('Conversation', conversationSchema);
 const Message = mongoose.model('Message', messageSchema);
 
 async function connectDB() {
-  if (!process.env.MONGODB_URI) throw new Error('MONGODB_URI is missing from .env');
-  await mongoose.connect(process.env.MONGODB_URI);
-
-  const indexes = await User.collection.indexes();
-  if (indexes.some(index => index.name === 'googleId_1')) {
-    await User.collection.dropIndex('googleId_1');
+  if (!hasMongoConfig) {
+    throw new Error('MONGODB_URI is missing or still contains placeholders');
   }
-  await User.syncIndexes();
+  await mongoose.connect(mongoUri);
 
   console.log('Connected to MongoDB');
 }
@@ -124,8 +95,8 @@ function generateLocalFallback(userText) {
 async function generateGeminiReply(text, history = []) {
   if (!process.env.GEMINI_API_KEY) throw new Error('GEMINI_API_KEY is missing from .env');
 
-  const primaryModel = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
-  const fallbackModel = process.env.GEMINI_FALLBACK_MODEL || 'gemini-3.5-flash-lite';
+  const primaryModel = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
+  const fallbackModel = process.env.GEMINI_FALLBACK_MODEL || 'gemini-3.8-flash';
   const contents = history.slice(-12).map(message => ({
     role: message.sender === 'user' ? 'user' : 'model',
     parts: [{ text: message.text }]
@@ -201,9 +172,9 @@ const weakPasswords = new Set(['password', '12345678', '123456789', 'qwerty123',
 
 app.post('/api/auth/signup', signupLimiter, async (req, res) => {
   try {
-    const { name, email, password } = req.body;
-    if (typeof name !== 'string' || typeof email !== 'string' || typeof password !== 'string') {
-      return res.status(400).json({ error: 'Name, email, and password must be text' });
+    const { name, email, password, confirmPassword } = req.body;
+    if (typeof name !== 'string' || typeof email !== 'string' || typeof password !== 'string' || typeof confirmPassword !== 'string') {
+      return res.status(400).json({ error: 'Name, email, password, and password confirmation must be text' });
     }
 
     const cleanName = name.trim();
@@ -217,9 +188,9 @@ app.post('/api/auth/signup', signupLimiter, async (req, res) => {
     if (weakPasswords.has(password.toLowerCase())) {
       return res.status(400).json({ error: 'Choose a stronger password' });
     }
-
-    const existing = await User.findOne({ email: cleanEmail });
-    if (existing) return res.status(409).json({ error: 'An account with this email already exists' });
+    if (password !== confirmPassword) {
+      return res.status(400).json({ error: 'Passwords do not match' });
+    }
 
     const passwordHash = await bcrypt.hash(password, 12);
     const user = await User.create({ name: cleanName, email: cleanEmail, passwordHash });
@@ -317,28 +288,40 @@ app.get('/api/chats/:id/messages', requireAuth, async (req, res) => {
 app.post('/api/chat', requireAuth, authChatLimit, async (req, res) => {
   try {
     const { text, conversationId } = req.body;
-    if (!text || text.trim() === '') return res.status(400).json({ error: 'Message cannot be empty' });
+    if (typeof text !== 'string' || text.trim() === '') return res.status(400).json({ error: 'Message cannot be empty' });
+    if (text.length > 4000) return res.status(400).json({ error: 'Message must be 4000 characters or fewer' });
 
     let conversation;
-    if (conversationId) {
+    if (typeof conversationId === 'string' && mongoose.isValidObjectId(conversationId)) {
       conversation = await Conversation.findOne({ _id: conversationId, userId: req.session.userId });
     }
     if (!conversation) {
-      conversation = await Conversation.create({ userId: req.session.userId, title: text.trim().slice(0, 40) });
-    } else if (conversation.title === 'New chat') {
-      conversation.title = text.trim().slice(0, 40);
+      conversation = await Conversation.create({ userId: req.session.userId, title: 'New chat' });
     }
+
+    const shouldNameConversation = conversation.title === 'New chat';
 
     const history = await Message.find({ conversationId: conversation._id }).sort({ createdAt: 1 });
     const userMessage = await Message.create({ conversationId: conversation._id, sender: 'user', text: text.trim() });
 
     let botMessage;
+    let replyText;
     try {
-      const replyText = await generateGeminiReply(text.trim(), history);
+      replyText = await generateGeminiReply(text.trim(), history);
       botMessage = await Message.create({ conversationId: conversation._id, sender: 'bot', text: replyText });
     } catch (error) {
       await userMessage.deleteOne();
       throw error;
+    }
+
+    if (shouldNameConversation) {
+      try {
+        const title = await generateConversationTitle(text.trim(), replyText);
+        conversation.title = title;
+        await conversation.save();
+      } catch (error) {
+        console.error('Failed to generate conversation title:', error.message);
+      }
     }
 
     conversation.updatedAt = new Date();
@@ -349,23 +332,89 @@ app.post('/api/chat', requireAuth, authChatLimit, async (req, res) => {
   }
 });
 
-app.get('/api/auth/google', passport.authenticate('google', { scope: ['profile', 'email'] }));
+function createFallbackTitle(text) {
+  const cleaned = text
+    .replace(/\s+/g, ' ')
+    .replace(/^[^\w]*(hello|hi|hey)[,!\s]*/i, '')
+    .replace(/[\r\n]+/g, ' ')
+    .replace(/^([?.!]+\s*)/, '')
+    .trim();
 
-app.get('/api/auth/google/callback', passport.authenticate('google', {
-  failureRedirect: '/?authError=Google%20sign-in%20was%20not%20successful'
-}), (req, res) => {
-  req.session.userId = req.user._id;
-  req.session.userName = req.user.name;
-  res.redirect('/');
+  if (!cleaned) return 'New conversation';
+
+  const words = cleaned.split(' ');
+  let title = '';
+  for (const word of words) {
+    if ((title + ' ' + word).trim().length > 48) break;
+    title = `${title} ${word}`.trim();
+  }
+
+  title = title.replace(/[?.!,;:\s]+$/g, '').trim();
+  return title ? title.charAt(0).toUpperCase() + title.slice(1) : 'New conversation';
+}
+
+async function generateConversationTitle(userText, botText) {
+  const fallbackTitle = createFallbackTitle(userText);
+  if (!process.env.GEMINI_API_KEY) return fallbackTitle;
+
+  const prompt = `Create a concise conversation title of 3-6 words based on this exchange. Use a natural title style, omit punctuation and filler words, and do not include quotes or prefixes.\n\nUser: ${userText.slice(0, 1500)}\nAssistant: ${botText.slice(0, 1500)}\n\nTitle:`;
+  const models = [
+    process.env.GEMINI_MODEL || 'gemini-2.5-flash',
+    process.env.GEMINI_FALLBACK_MODEL || 'gemini-2.5-flash-lite'
+  ];
+
+  for (const model of models) {
+    try {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${process.env.GEMINI_API_KEY}`;
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ role: 'user', parts: [{ text: prompt }] }],
+          generationConfig: { temperature: 0.2, maxOutputTokens: 24 }
+        })
+      });
+
+      const data = await response.json();
+      if (!response.ok) continue;
+
+      const title = data.candidates?.[0]?.content?.parts?.map(part => part.text || '').join('').trim()
+        .replace(/^["']|["']$/g, '')
+        .replace(/^title:\s*/i, '')
+        .replace(/\s+/g, ' ')
+        .replace(/[?.!,;:]+$/g, '')
+        .trim();
+
+      if (title) return title.slice(0, 60);
+    } catch (error) {
+      console.error('Conversation title generation failed:', error.message);
+    }
+  }
+
+  return fallbackTitle;
+}
+
+app.post('/api/conversation/title', requireAuth, async (req, res) => {
+  try {
+    const { userText, botText } = req.body;
+    if (typeof userText !== 'string' || typeof botText !== 'string') {
+      return res.status(400).json({ error: 'Invalid input' });
+    }
+
+    const title = await generateConversationTitle(userText, botText);
+    res.json({ title });
+  } catch (error) {
+    res.status(500).json({ error: 'Unable to generate title' });
+  }
 });
 
 async function startServer() {
+  app.listen(PORT, '0.0.0.0', () => console.log(`Server running on port ${PORT}`));
+
   try {
     await connectDB();
-    app.listen(PORT, () => console.log(`Server running at http://localhost:${PORT}`));
   } catch (error) {
-    console.error('Unable to start server:', error.message);
-    process.exit(1);
+    console.error('Database unavailable:', error.message);
   }
 }
 

@@ -7,6 +7,8 @@ const authName = document.getElementById('auth-name');
 const nameField = document.getElementById('name-field');
 const authEmail = document.getElementById('auth-email');
 const authPassword = document.getElementById('auth-password');
+const authConfirmPassword = document.getElementById('auth-confirm-password');
+const confirmPasswordField = document.getElementById('confirm-password-field');
 const authError = document.getElementById('auth-error');
 const authSubmit = document.getElementById('auth-submit');
 const authSwitch = document.getElementById('auth-switch');
@@ -18,7 +20,6 @@ const chatList = document.getElementById('chat-list');
 const newChatButton = document.getElementById('new-chat');
 const logoutButton = document.getElementById('logout-button');
 const accountName = document.getElementById('account-name');
-const googleSignIn = document.getElementById('google-signin');
 
 let activeConversationId = null;
 let isSignup = false;
@@ -158,6 +159,9 @@ async function showApp() {
 authSwitch.addEventListener('click', () => {
   isSignup = !isSignup;
   nameField.classList.toggle('hidden', !isSignup);
+  confirmPasswordField.classList.toggle('hidden', !isSignup);
+  authConfirmPassword.required = isSignup;
+  authConfirmPassword.value = '';
   authTitle.textContent = isSignup ? 'Create your account' : 'Welcome back';
   authSubtitle.textContent = isSignup ? 'Create your account for Aibou: A Lite AI Chatbot Powered by Gemini' : 'Sign in to Aibou: A Lite AI Chatbot Powered by Gemini';
   authSubmit.textContent = isSignup ? 'Create account' : 'Sign in';
@@ -173,8 +177,17 @@ authForm.addEventListener('submit', async event => {
   const payload = {
     email: authEmail.value.trim(),
     password: authPassword.value,
-    ...(isSignup ? { name: authName.value.trim() } : {})
+    ...(isSignup ? {
+      name: authName.value.trim(),
+      confirmPassword: authConfirmPassword.value
+    } : {})
   };
+
+  if (isSignup && authPassword.value !== authConfirmPassword.value) {
+    authError.textContent = 'Passwords do not match.';
+    authConfirmPassword.focus();
+    return;
+  }
 
   try {
     const response = await fetch(isSignup ? '/api/auth/signup' : '/api/auth/login', {
@@ -185,9 +198,14 @@ authForm.addEventListener('submit', async event => {
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || 'Authentication failed');
     authPassword.value = '';
+    authConfirmPassword.value = '';
     await showApp();
   } catch (error) {
-    authError.textContent = error.message;
+    if (error instanceof TypeError) {
+      authError.textContent = 'Unable to reach the server. Start it with npm start, then try again.';
+    } else {
+      authError.textContent = error.message;
+    }
   }
 });
 
@@ -235,17 +253,6 @@ chatForm.addEventListener('submit', async event => {
     userInput.focus();
   }
 });
-
-if (googleSignIn) {
-  googleSignIn.addEventListener('click', () => {
-    window.location.href = '/api/auth/google';
-  });
-}
-
-const authParams = new URLSearchParams(window.location.search);
-if (authParams.get('authError') && authError) {
-  authError.textContent = authParams.get('authError');
-}
 
 document.addEventListener('DOMContentLoaded', showApp);
 document.addEventListener('click', () => {

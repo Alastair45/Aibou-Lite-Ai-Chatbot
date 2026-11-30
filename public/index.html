@@ -13,13 +13,6 @@
       <h1 id="auth-title">Welcome back</h1>
       <p id="auth-subtitle">Sign in to Aibou: A Lite AI Chatbot Powered by Gemini</p>
 
-      <button id="google-signin" class="google-signin" type="button">
-        <span class="google-g">G</span>
-        Continue with Google
-      </button>
-
-      <div class="auth-divider"><span>or</span></div>
-
       <form id="auth-form">
         <label id="name-field" class="auth-field hidden">
           <span>Name</span>
@@ -31,7 +24,11 @@
         </label>
         <label class="auth-field">
           <span>Password</span>
-          <input id="auth-password" type="password" placeholder="At least 8 characters" autocomplete="current-password" required>
+          <input id="auth-password" type="password" placeholder="Password" autocomplete="current-password" required>
+        </label>
+        <label id="confirm-password-field" class="auth-field hidden">
+          <span>Confirm password</span>
+          <input id="auth-confirm-password" type="password" placeholder="Re-enter your password" autocomplete="new-password">
         </label>
         <p id="auth-error" class="auth-error"></p>
         <button id="auth-submit" class="auth-submit" type="submit">Sign in</button>
@@ -54,7 +51,7 @@
     </aside>
 
     <main class="main-content">
-      <header class="topbar"><div class="model-name">Gemini 3.8 Flash</div></header>
+      <header class="topbar"><div class="model-name">Gemini 3.5 Flash Lite</div></header>
       <section id="chat-box" class="chat-box" aria-live="polite">
         <div id="welcome" class="welcome">
           <div class="welcome-mark">✦</div>

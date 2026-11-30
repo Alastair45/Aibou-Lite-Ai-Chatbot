@@ -13,7 +13,6 @@
 - [Prerequisites](#prerequisites)
 - [Installation and Setup](#installation-and-setup)
 - [Environment Variables](#environment-variables)
-- [Google OAuth Setup](#google-oauth-setup)
 - [Running the Application](#running-the-application)
 - [API Endpoints](#api-endpoints)
 - [Database Collections](#database-collections)
@@ -50,7 +49,6 @@ The application demonstrates several Platform Technologies concepts, including:
 
 - Email and password signup
 - Email and password login
-- Google SSO sign-in support
 - MongoDB-backed persistent sessions
 - Password hashing with bcrypt
 - Session regeneration after authentication
@@ -90,8 +88,7 @@ The application demonstrates several Platform Technologies concepts, including:
 | Frontend | HTML5, CSS3, JavaScript |
 | Backend | Node.js, Express.js |
 | Database | MongoDB, Mongoose |
-| Authentication | Express Session, Passport, bcryptjs |
-| Google SSO | Passport Google OAuth 2.0 |
+| Authentication | Express Session, bcryptjs |
 | AI | Google Gemini API |
 | Security | Helmet, express-rate-limit |
 | Session Store | connect-mongo |
@@ -144,7 +141,6 @@ Install the following before running the project:
 - [Node.js](https://nodejs.org/) version 18 or newer
 - [MongoDB Atlas](https://www.mongodb.com/atlas) account or local MongoDB installation
 - [Google AI Studio](https://aistudio.google.com/) account and Gemini API key
-- Optional: Google Cloud account for Google OAuth SSO
 - Modern browser such as Chrome, Edge, or Firefox
 
 ## Installation and Setup
@@ -169,15 +165,11 @@ Create a `.env` file in the project root:
 ```env
 MONGODB_URI=mongodb+srv://USERNAME:PASSWORD@CLUSTER.mongodb.net/DATABASE_NAME
 GEMINI_API_KEY=your_gemini_api_key
-GEMINI_MODEL=gemini-3.8-flash
-GEMINI_FALLBACK_MODEL=gemini-3.5-flash-lite
+GEMINI_MODEL=gemini-2.5-flash
+GEMINI_FALLBACK_MODEL=gemini-2.5-flash-lite
 SESSION_SECRET=replace_with_a_long_random_secret
 PORT=3000
 NODE_ENV=development
-
-# Optional Google SSO configuration
-GOOGLE_CLIENT_ID=your_google_client_id
-GOOGLE_CLIENT_SECRET=your_google_client_secret
 ```
 
 Do not commit `.env` or any real API key to GitHub. The project `.gitignore` is intended to exclude `.env`.
@@ -205,31 +197,6 @@ http://localhost:3000
 | `SESSION_SECRET` | Yes | Secret used to sign and protect session cookies |
 | `PORT` | No | Server port; defaults to `3000` |
 | `NODE_ENV` | No | Set to `production` on hosted platforms |
-| `GOOGLE_CLIENT_ID` | No | Google OAuth client ID |
-| `GOOGLE_CLIENT_SECRET` | No | Google OAuth client secret |
-
-## Google OAuth Setup
-
-Google SSO is optional. To enable it:
-
-1. Open the Google Cloud Console.
-2. Create or select a project.
-3. Configure the OAuth consent screen.
-4. Create an **OAuth 2.0 Client ID** with an application type of **Web application**.
-5. Add the following local redirect URI:
-
-```text
-http://localhost:3000/api/auth/google/callback
-```
-
-6. Add the client ID and secret to `.env`.
-7. Restart the server.
-
-For deployment, add the deployed callback URI as well:
-
-```text
-https://YOUR-DOMAIN/api/auth/google/callback
-```
 
 ## API Endpoints
 
@@ -247,8 +214,6 @@ https://YOUR-DOMAIN/api/auth/google/callback
 | POST | `/api/auth/login` | Sign in with email and password |
 | POST | `/api/auth/logout` | End the current session |
 | GET | `/api/auth/me` | Retrieve the current authenticated user |
-| GET | `/api/auth/google` | Start Google SSO |
-| GET | `/api/auth/google/callback` | Google OAuth callback |
 
 ### Conversations
 
@@ -296,7 +261,7 @@ The application uses the following MongoDB collections:
 
 ### `users`
 
-Stores account name, normalized email address, bcrypt password hash, optional Google ID, and creation date.
+Stores account name, normalized email address, bcrypt password hash, and creation date.
 
 ### `conversations`
 
@@ -374,25 +339,22 @@ Invoke-RestMethod -Uri http://localhost:3000/api/health
 
 ## Deployment
 
-For deployment on a platform such as Render:
+For deployment on Render:
 
 1. Push the project to GitHub.
-2. Create a Web Service.
-3. Use `npm install` as the build command.
-4. Use `npm start` as the start command.
-5. Configure environment variables from `.env` in the hosting dashboard.
-6. Set `NODE_ENV=production`.
-7. Set `PORT` to the platform-provided port when required.
-8. Add MongoDB Atlas Network Access for the hosting provider.
-9. Add the production Google OAuth callback URI when SSO is enabled.
-10. Verify the production HTTPS URL and health endpoint.
+2. In Render, create a **Blueprint** from `render.yaml` or create a **Web Service** manually.
+3. Use `npm ci` as the build command and `npm start` as the start command.
+4. Set `NODE_ENV=production`.
+5. Set `MONGODB_URI` to a MongoDB Atlas connection string.
+6. Set `GEMINI_API_KEY` and `SESSION_SECRET`.
+7. Configure MongoDB Atlas Network Access so Atlas accepts connections from Render.
+8. Verify the service using `/api/health`.
 
-Session cookies are automatically configured as secure when `NODE_ENV=production`.
+Render provides `PORT` automatically. The server binds to `0.0.0.0` and trusts the reverse proxy for secure session cookies.
 
 ## Limitations
 
 - Gemini availability depends on API quotas and provider capacity.
-- Google OAuth requires valid external credentials.
 - Email/password accounts do not currently include email verification or password recovery.
 - The app may require internet access for Gemini API requests.
 - The fallback response is rule-based and not an AI-generated answer.

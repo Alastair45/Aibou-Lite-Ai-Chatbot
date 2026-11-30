@@ -192,47 +192,6 @@ chat-item { position: relative; }
   cursor: pointer;
 }
 .chat-option-delete:hover { background: rgba(255, 157, 157, 0.10); }
-.google-signin {
-  width: 100%;
-  height: 48px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  border: 1px solid var(--border);
-  border-radius: 24px;
-  background: #edf5f3;
-  color: #182825;
-  font-size: 15px;
-  font-weight: 700;
-  cursor: pointer;
-}
-.google-signin:hover { background: #f7fbfa; }
-.google-g {
-  width: 20px;
-  height: 20px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #4285f4 25%, #34a853 50%, #fbbc05 75%, #ea4335);
-  color: white;
-  font-size: 12px;
-}
-.auth-divider {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 20px 0 12px;
-  color: var(--muted);
-  font-size: 12px;
-}
-.auth-divider::before,
-.auth-divider::after {
-  content: '';
-  height: 1px;
-  flex: 1;
-  background: var(--border);
-}
 
 @keyframes fadeUp {
   from { opacity: 0; transform: translateY(12px); }
@@ -248,8 +207,8 @@ chat-item { position: relative; }
 .app-shell { animation: fadeUp 350ms ease-out both; }
 .chat-item { transition: background 160ms ease, transform 160ms ease; }
 .chat-item:hover { transform: translateX(3px); }
-.new-chat, .send-button, .auth-submit, .google-signin { transition: transform 150ms ease, filter 150ms ease, background 150ms ease; }
-.new-chat:active, .send-button:active, .auth-submit:active, .google-signin:active { transform: scale(0.96); }
+.new-chat, .send-button, .auth-submit { transition: transform 150ms ease, filter 150ms ease, background 150ms ease; }
+.new-chat:active, .send-button:active, .auth-submit:active { transform: scale(0.96); }
 .welcome { animation: fadeUp 500ms ease-out both; }
 .message-row { animation: fadeUp 260ms ease-out both; }
 .typing { min-width: 58px; display: flex; align-items: center; gap: 5px; }
