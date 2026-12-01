@@ -39,7 +39,7 @@
   </section>
 
   <div id="app-shell" class="app-shell hidden">
-    <aside class="sidebar">
+    <aside id="sidebar" class="sidebar">
       <div class="brand"><span class="brand-mark">✦</span><span>Aibou</span></div>
       <button id="new-chat" class="new-chat" type="button"><span>＋</span> New chat</button>
       <div class="sidebar-heading">Recent</div>
@@ -50,8 +50,14 @@
       </div>
     </aside>
 
+    <button id="sidebar-backdrop" class="sidebar-backdrop" type="button" aria-label="Close navigation" tabindex="-1"></button>
     <main class="main-content">
-      <header class="topbar"><div class="model-name">Gemini 3.5 Flash Lite</div></header>
+      <header class="topbar">
+        <button id="sidebar-toggle" class="sidebar-toggle" type="button" aria-label="Collapse sidebar" aria-expanded="true" aria-controls="sidebar">
+          <span></span><span></span><span></span>
+        </button>
+        <div class="model-name">Gemini 3.5 Flash Lite</div>
+      </header>
       <section id="chat-box" class="chat-box" aria-live="polite">
         <div id="welcome" class="welcome">
           <div class="welcome-mark">✦</div>

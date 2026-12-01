@@ -20,6 +20,9 @@ const chatList = document.getElementById('chat-list');
 const newChatButton = document.getElementById('new-chat');
 const logoutButton = document.getElementById('logout-button');
 const accountName = document.getElementById('account-name');
+const sidebarToggle = document.getElementById('sidebar-toggle');
+const sidebarBackdrop = document.getElementById('sidebar-backdrop');
+const mobileLayout = window.matchMedia('(max-width: 760px)');
 
 let activeConversationId = null;
 let isSignup = false;
@@ -31,15 +34,66 @@ function addMessage(sender, text) {
   row.className = `message-row ${sender === 'user' ? 'user-row' : 'bot-row'}`;
   const bubble = document.createElement('div');
   bubble.className = sender === 'user' ? 'user-msg' : 'bot-msg';
-  bubble.textContent = text;
+  bubble.textContent = sender === 'bot' ? cleanReplyText(text) : text;
   row.appendChild(bubble);
   chatBox.appendChild(row);
   chatBox.scrollTop = chatBox.scrollHeight;
 }
 
 function cleanReplyText(text) {
-  return text.replace(/\*\*(.*?)\*\*/g, '$1').replace(/^#{1,6}\s*/gm, '').replace(/`{1,3}/g, '');
+  return String(text)
+    .replace(/```[\w-]*\s*\n?/g, '')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/!?\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .replace(/^\s{0,3}#{1,6}\s+/gm, '')
+    .replace(/^\s*[-*_]{3,}\s*$/gm, '')
+    .replace(/^\s*[-+]\s+/gm, '• ')
+    .replace(/^\s*\*\s+/gm, '• ')
+    .replace(/\*\*(.*?)\*\*/gs, '$1')
+    .replace(/__(.*?)__/gs, '$1')
+    .replace(/(?<!\*)\*([^*\n]+)\*(?!\*)/g, '$1')
+    .replace(/(?<!_)_([^_\n]+)_(?!_)/g, '$1')
+    .replace(/~~(.*?)~~/gs, '$1')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
 }
+
+function closeMobileSidebar() {
+  appShell.classList.remove('sidebar-open');
+  sidebarToggle.setAttribute('aria-expanded', 'false');
+  sidebarToggle.setAttribute('aria-label', 'Open navigation');
+}
+
+function updateSidebarLayout() {
+  if (mobileLayout.matches) {
+    appShell.classList.remove('sidebar-collapsed');
+    closeMobileSidebar();
+  } else {
+    appShell.classList.remove('sidebar-open');
+    sidebarToggle.setAttribute('aria-expanded', String(!appShell.classList.contains('sidebar-collapsed')));
+    sidebarToggle.setAttribute('aria-label', appShell.classList.contains('sidebar-collapsed') ? 'Open sidebar' : 'Collapse sidebar');
+  }
+}
+
+sidebarToggle.addEventListener('click', () => {
+  if (mobileLayout.matches) {
+    const isOpen = appShell.classList.toggle('sidebar-open');
+    sidebarToggle.setAttribute('aria-expanded', String(isOpen));
+    sidebarToggle.setAttribute('aria-label', isOpen ? 'Close navigation' : 'Open navigation');
+    return;
+  }
+
+  const isCollapsed = appShell.classList.toggle('sidebar-collapsed');
+  sidebarToggle.setAttribute('aria-expanded', String(!isCollapsed));
+  sidebarToggle.setAttribute('aria-label', isCollapsed ? 'Open sidebar' : 'Collapse sidebar');
+});
+
+sidebarBackdrop.addEventListener('click', closeMobileSidebar);
+mobileLayout.addEventListener('change', updateSidebarLayout);
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape') closeMobileSidebar();
+});
+updateSidebarLayout();
 
 function addLoadingMessage() {
   const row = document.createElement('div');
